@@ -165,6 +165,7 @@ describe('Hook PreInvocation Contract Verification', () => {
     assert.match(result, /USAGE/);
     assert.match(result, /--hook/);
     assert.match(result, /--signal/);
+    assert.match(result, /--format/);
     assert.doesNotMatch(result, /^\s*agq\s+\[/m);
   });
 
@@ -185,7 +186,24 @@ describe('Hook PreInvocation Contract Verification', () => {
     );
   });
 
-  it('applies signalMode in buildHookOutput while keeping 1-line HUD and clean renderInfo', () => {
+  it('rejects invalid --format values in CLI mode with non-zero exit code', () => {
+    const binPath = path.resolve(__dirname, '../../bin/agq.cjs');
+    assert.throws(
+      () => {
+        execFileSync(process.execPath, [binPath, '--format', 'invalid'], {
+          encoding: 'utf8',
+          timeout: 5000,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      },
+      (err: unknown) => {
+        const execErr = err as { status?: number; stderr?: string };
+        return execErr.status === 1 && typeof execErr.stderr === 'string' && execErr.stderr.includes('Invalid --format');
+      }
+    );
+  });
+
+  it('applies signalMode in buildHookOutput with accordion HUD by default and clean renderInfo', () => {
     const weeklyPacedSummary: QuotaSummary = {
       userTierName: 'Google AI Pro',
       allModels: [],
@@ -223,19 +241,30 @@ describe('Hook PreInvocation Contract Verification', () => {
       ],
     };
 
+    // Default accordion mode
     const smartOut = buildHookOutput(weeklyPacedSummary, 'Gemini 3.8 Flash', { signalMode: 'smart' });
     const smartMsg = smartOut.injectSteps?.[0]?.systemMessage;
     assert.ok(smartMsg?.renderInfo?.markdown);
-    assert.equal(smartMsg.renderInfo.markdown.includes('\n'), false);
-    assert.match(smartMsg.renderInfo.markdown, /1w: `58\.0%` 🟢/);
+    assert.match(smartMsg.renderInfo.markdown, /<details>/);
+    assert.match(smartMsg.renderInfo.markdown, /<summary>📊 <b>Gemini 3.8 Flash<\/b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟢<\/summary>/);
+    assert.match(smartMsg.renderInfo.markdown, /> \*\*1w\*\*: `58\.0%` 🟢/);
     assert.match(smartMsg.renderInfo.title || '', /1w: 58\.0% 🟢/);
 
     const thresholdOut = buildHookOutput(weeklyPacedSummary, 'Gemini 3.8 Flash', { signalMode: 'threshold' });
     const thresholdMsg = thresholdOut.injectSteps?.[0]?.systemMessage;
     assert.ok(thresholdMsg?.renderInfo?.markdown);
-    assert.equal(thresholdMsg.renderInfo.markdown.includes('\n'), false);
-    assert.match(thresholdMsg.renderInfo.markdown, /1w: `58\.0%` 🟡/);
+    assert.match(thresholdMsg.renderInfo.markdown, /<details>/);
+    assert.match(thresholdMsg.renderInfo.markdown, /<summary>📊 <b>Gemini 3.8 Flash<\/b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟡<\/summary>/);
+    assert.match(thresholdMsg.renderInfo.markdown, /> \*\*1w\*\*: `58\.0%` 🟡/);
     assert.match(thresholdMsg.renderInfo.title || '', /1w: 58\.0% 🟡/);
+
+    // Compact mode override produces single-line without details tag
+    const compactOut = buildHookOutput(weeklyPacedSummary, 'Gemini 3.8 Flash', { format: 'compact' });
+    const compactMsg = compactOut.injectSteps?.[0]?.systemMessage;
+    assert.ok(compactMsg?.renderInfo?.markdown);
+    assert.equal(compactMsg.renderInfo.markdown.includes('\n'), false);
+    assert.doesNotMatch(compactMsg.renderInfo.markdown, /<details>/);
+    assert.match(compactMsg.renderInfo.markdown, /> 📊 \*\*Gemini 3.8 Flash\*\*/);
   });
 
   it('exposes only agq-hud binary command in package.json', async () => {

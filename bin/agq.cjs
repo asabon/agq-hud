@@ -312,6 +312,7 @@ var import_fs = __toESM(require("fs"));
 var import_os = __toESM(require("os"));
 var import_path = __toESM(require("path"));
 var DEFAULT_SIGNAL_MODE = "smart";
+var DEFAULT_HUD_FORMAT = "accordion";
 function getDefaultConfigPath() {
   return import_path.default.join(import_os.default.homedir(), ".gemini", "config", "agq-hud.json");
 }
@@ -319,6 +320,14 @@ function parseSignalMode(raw) {
   if (typeof raw !== "string") return void 0;
   const normalized = raw.trim().toLowerCase();
   if (normalized === "smart" || normalized === "threshold") {
+    return normalized;
+  }
+  return void 0;
+}
+function parseHudFormat(raw) {
+  if (typeof raw !== "string") return void 0;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "accordion" || normalized === "compact" || normalized === "table") {
     return normalized;
   }
   return void 0;
@@ -338,6 +347,10 @@ function loadConfig(configPath = getDefaultConfigPath()) {
     if (parsedMode) {
       config.signalMode = parsedMode;
     }
+    const parsedFormat = parseHudFormat(parsed.hudFormat);
+    if (parsedFormat) {
+      config.hudFormat = parsedFormat;
+    }
     return config;
   } catch {
     return {};
@@ -352,6 +365,16 @@ function resolveSignalMode(options) {
   const config = loadConfig(options?.configPath);
   if (config.signalMode) return config.signalMode;
   return DEFAULT_SIGNAL_MODE;
+}
+function resolveHudFormat(options) {
+  const fromCli = parseHudFormat(options?.cliFormat);
+  if (fromCli) return fromCli;
+  const envRaw = options?.envFormat !== void 0 ? options.envFormat : process.env.AGQ_HUD_FORMAT;
+  const fromEnv = parseHudFormat(envRaw);
+  if (fromEnv) return fromEnv;
+  const config = loadConfig(options?.configPath);
+  if (config.hudFormat) return config.hudFormat;
+  return DEFAULT_HUD_FORMAT;
 }
 
 // src/detector.ts
@@ -780,6 +803,45 @@ function formatCompactHookMarkdown(group, userTierName, signalMode = "smart") {
   const pctDisplay = `\`${group.remainingPercentage.toFixed(1)}%\``;
   return `> \u{1F4CA} **${group.family}** &nbsp;\xB7&nbsp; ${pctDisplay} ${badge.emoji} \`${bar}\` &nbsp;\xB7&nbsp; Reset: **${resetStr}**${tier}`;
 }
+function formatAccordionHookMarkdown(group, userTierName, signalMode = "smart") {
+  const tierLine = userTierName ? `
+> *Tier: ${userTierName}*` : "";
+  if (group.limit5h && group.limitWeekly) {
+    const badge5h = getBucketBadge(group.limit5h, signalMode, "5h");
+    const badgeW = getBucketBadge(group.limitWeekly, signalMode, "weekly");
+    const bar5h = makeProgressBar(group.limit5h.remainingPercentage, 10);
+    const barW = makeProgressBar(group.limitWeekly.remainingPercentage, 10);
+    const reset5h = formatTimeRemaining(group.limit5h.timeUntilResetMs);
+    const resetW = formatTimeRemaining(group.limitWeekly.timeUntilResetMs);
+    return `<details>
+<summary>\u{1F4CA} <b>${group.family}</b> &nbsp;\xB7&nbsp; 5h ${badge5h.emoji} &nbsp;\xB7&nbsp; 1w ${badgeW.emoji}</summary>
+
+> **5h**: \`${group.limit5h.remainingPercentage.toFixed(1)}%\` ${badge5h.emoji} \`${bar5h}\` (Reset: ${reset5h})  
+> **1w**: \`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
+
+</details>`;
+  }
+  if (group.limitWeekly && !group.limit5h) {
+    const badgeW = getBucketBadge(group.limitWeekly, signalMode, "weekly");
+    const barW = makeProgressBar(group.limitWeekly.remainingPercentage, 10);
+    const resetW = formatTimeRemaining(group.limitWeekly.timeUntilResetMs);
+    return `<details>
+<summary>\u{1F4CA} <b>${group.family}</b> &nbsp;\xB7&nbsp; 1w ${badgeW.emoji}</summary>
+
+> **1w**: \`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
+
+</details>`;
+  }
+  const badge = getStatusBadge(group.remainingPercentage, { signalMode });
+  const bar = makeProgressBar(group.remainingPercentage, 10);
+  const resetStr = formatTimeRemaining(group.timeUntilResetMs);
+  return `<details>
+<summary>\u{1F4CA} <b>${group.family}</b> &nbsp;\xB7&nbsp; ${badge.emoji}</summary>
+
+> **Remaining**: \`${group.remainingPercentage.toFixed(1)}%\` ${badge.emoji} \`${bar}\` (Reset: ${resetStr})${tierLine}
+
+</details>`;
+}
 function formatHookTitle(summary, currentModelName, options) {
   const forceAll = options?.forceAll ?? process.env.AGQ_SHOW_ALL === "1";
   const signalMode = options?.signalMode ?? "smart";
@@ -802,11 +864,14 @@ function formatHookTitle(summary, currentModelName, options) {
 }
 function formatHookMarkdown(summary, currentModelName, options) {
   const forceAll = options?.forceAll ?? process.env.AGQ_SHOW_ALL === "1";
-  const preferTable = options?.format === "table" || process.env.AGQ_HUD_FORMAT === "table";
+  const hudFormat = resolveHudFormat({ cliFormat: options?.format });
   const signalMode = options?.signalMode ?? "smart";
   const matchedGroup = !forceAll ? findMatchingGroup(summary.groups, currentModelName) : void 0;
-  if (matchedGroup && !preferTable) {
-    return formatCompactHookMarkdown(matchedGroup, summary.userTierName, signalMode);
+  if (matchedGroup && hudFormat !== "table") {
+    if (hudFormat === "compact") {
+      return formatCompactHookMarkdown(matchedGroup, summary.userTierName, signalMode);
+    }
+    return formatAccordionHookMarkdown(matchedGroup, summary.userTierName, signalMode);
   }
   const targetGroups = matchedGroup ? [matchedGroup] : summary.groups;
   const tier = summary.userTierName || "Standard";
@@ -950,7 +1015,8 @@ function formatCliTable(summary, verbose = false, isTty = true, filter, signalMo
 function buildHookOutput(summary, modelName, options) {
   const markdown = formatHookMarkdown(summary, modelName, {
     forceAll: options?.forceAll,
-    signalMode: options?.signalMode
+    signalMode: options?.signalMode,
+    format: options?.format
   });
   const title = formatHookTitle(summary, modelName, {
     forceAll: options?.forceAll,
@@ -1016,7 +1082,8 @@ async function handleHookMode(flags) {
     const summary = parseQuotaSummary(statusData, quotaSummaryData);
     const output = buildHookOutput(summary, hookInput.modelName, {
       forceAll: flags.showAll,
-      signalMode: flags.signalMode
+      signalMode: flags.signalMode,
+      format: flags.format
     });
     process.stdout.write(JSON.stringify(output) + "\n");
   } catch {
@@ -1060,13 +1127,14 @@ OPTIONS:
   --hook                 Run in Lifecycle Hook mode (PreInvocation JSON contract)
   --all                  Display all models in HUD (disables active model filter)
   --signal <mode>        Signal display mode: 'smart' (default) or 'threshold'
+  --format <format>      HUD display format: 'accordion' (default), 'compact', or 'table'
   -v, --verbose          Display all model sub-variants and detailed breakdown
   --json                 Output quota summary in raw JSON format
   -V, --version          Show version number
   -h, --help             Show this help message
 
 CONFIGURATION:
-  Precedence: --signal > AGQ_SIGNAL_MODE > ~/.gemini/config/agq-hud.json > 'smart'
+  Precedence: CLI flag > environment variable > ~/.gemini/config/agq-hud.json > default
 
 EXAMPLES:
   agq-hud                    Show concise quota summary table in terminal
@@ -1084,7 +1152,8 @@ function parseCliArgs(args) {
     showAll: false,
     verbose: false,
     json: false,
-    signalMissingValue: false
+    signalMissingValue: false,
+    formatMissingValue: false
   };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -1110,6 +1179,16 @@ function parseCliArgs(args) {
       }
     } else if (arg.startsWith("--signal=")) {
       parsed.signalRaw = arg.slice("--signal=".length);
+    } else if (arg === "--format") {
+      const next = args[i + 1];
+      if (next !== void 0 && !next.startsWith("-")) {
+        parsed.formatRaw = next;
+        i++;
+      } else {
+        parsed.formatMissingValue = true;
+      }
+    } else if (arg.startsWith("--format=")) {
+      parsed.formatRaw = arg.slice("--format=".length);
     } else if (!arg.startsWith("-") && parsed.filter === void 0) {
       parsed.filter = arg;
     }
@@ -1131,9 +1210,15 @@ async function main() {
     console.error(`\u274C ${detail} Expected 'smart' or 'threshold'.`);
     process.exit(1);
   }
+  if (!parsed.hook && (parsed.formatMissingValue || parsed.formatRaw !== void 0 && !parseHudFormat(parsed.formatRaw))) {
+    const detail = parsed.formatMissingValue ? "Missing value for --format." : `Invalid --format value: "${parsed.formatRaw}".`;
+    console.error(`\u274C ${detail} Expected 'accordion', 'compact', or 'table'.`);
+    process.exit(1);
+  }
   const signalMode = resolveSignalMode({ cliMode: parsed.signalRaw });
+  const hudFormat = resolveHudFormat({ cliFormat: parsed.formatRaw });
   if (parsed.hook) {
-    await handleHookMode({ showAll: parsed.showAll, signalMode });
+    await handleHookMode({ showAll: parsed.showAll, signalMode, format: hudFormat });
     return;
   }
   await handleCliMode({

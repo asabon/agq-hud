@@ -91,9 +91,18 @@ npm link
 
 When enabled, the `PreInvocation` hook defined in `hooks.json` triggers before each model invocation. Combined with the bundled agent rule (`rules/AGENTS.md`), the quota HUD is rendered automatically:
 
-1. **Assistant Response Footer**: Appended to the very end of every reply, glanceable without expanding accordions:
+1. **Assistant Response Footer**: Appended to the very end of every reply, displaying an ultra-compact collapsible accordion HUD:
 
-   > 📊 **Gemini 3.8 Flash** &nbsp;·&nbsp; 5h: `64.5%` 🟢 (3m) &nbsp;·&nbsp; 1w: `75.5%` 🟢 (5d 16h) &nbsp;·&nbsp; `Google AI Pro`
+   ```markdown
+   <details>
+   <summary>📊 <b>Gemini 3.8 Flash</b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟢</summary>
+
+   > **5h**: `64.5%` 🟢 `██████░░░░` (Reset: 3m)  
+   > **1w**: `75.5%` 🟢 `████████░░` (Reset: 5d 16h)  
+   > *Tier: Google AI Pro*
+
+   </details>
+   ```
 
 2. **Collapsible Accordion Header**: Displays active quota metrics in the chat UI's tool/system message accordion title (`renderInfo.title`).
 
@@ -158,23 +167,24 @@ All status badges are unified into 3 levels (**🟢 / 🟡 / 🔴**) across both
 
 #### Configuration File (`~/.gemini/config/agq-hud.json`)
 
-You can persist your preferred signal mode in `~/.gemini/config/agq-hud.json`:
+You can persist your preferred signal mode and HUD display format in `~/.gemini/config/agq-hud.json`:
 
 ```json
 {
-  "signalMode": "smart"
+  "signalMode": "smart",
+  "hudFormat": "accordion"
 }
 ```
 
 #### Environment Variables & Precedence
 
-Signal mode resolution precedence: `--signal` CLI flag > `AGQ_SIGNAL_MODE` > `~/.gemini/config/agq-hud.json` > `smart`.
+Precedence: CLI flag > environment variable > `~/.gemini/config/agq-hud.json` > default.
 
 | Variable | Values | Description |
 | :--- | :--- | :--- |
 | `AGQ_SIGNAL_MODE` | `smart`, `threshold` | Select signal evaluation mode (default: `smart`). Overridden by `--signal`. |
+| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | Select HUD display format: collapsible gauge accordion (`accordion`, default), plain 1-line banner (`compact`), or full table (`table`). Overridden by `--format`. |
 | `AGQ_SHOW_ALL` | `1`, `true` | Show full table of all models in HUD (disables active model filter). Equivalent to `--all`. |
-| `AGQ_HUD_FORMAT` | `table`, `compact` | Force table format even when single active model is detected (default: `compact`). |
 
 ---
 
