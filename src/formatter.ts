@@ -1,4 +1,5 @@
-import { ModelGroupQuota, QuotaBucketInfo, QuotaSummary, SignalMode } from './types.js';
+import { resolveHudFormat } from './config.js';
+import { HudFormat, ModelGroupQuota, QuotaBucketInfo, QuotaSummary, SignalMode } from './types.js';
 
 export interface StatusBadge {
   emoji: string;
@@ -221,6 +222,61 @@ export function formatCompactHookMarkdown(
 }
 
 /**
+ * Formats a single model group as a collapsible accordion HUD with graphical progress gauges
+ */
+export function formatAccordionHookMarkdown(
+  group: ModelGroupQuota,
+  userTierName?: string,
+  signalMode: SignalMode = 'smart'
+): string {
+  const tierLine = userTierName ? `\n> *Tier: ${userTierName}*` : '';
+
+  // If both 5h and weekly limits are available:
+  if (group.limit5h && group.limitWeekly) {
+    const badge5h = getBucketBadge(group.limit5h, signalMode, '5h');
+    const badgeW = getBucketBadge(group.limitWeekly, signalMode, 'weekly');
+    const bar5h = makeProgressBar(group.limit5h.remainingPercentage, 10);
+    const barW = makeProgressBar(group.limitWeekly.remainingPercentage, 10);
+    const reset5h = formatTimeRemaining(group.limit5h.timeUntilResetMs);
+    const resetW = formatTimeRemaining(group.limitWeekly.timeUntilResetMs);
+
+    return `<details>
+<summary>📊 <b>${group.family}</b> &nbsp;·&nbsp; 5h ${badge5h.emoji} &nbsp;·&nbsp; 1w ${badgeW.emoji}</summary>
+
+> **5h**: \`${group.limit5h.remainingPercentage.toFixed(1)}%\` ${badge5h.emoji} \`${bar5h}\` (Reset: ${reset5h})  
+> **1w**: \`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
+
+</details>`;
+  }
+
+  // If only weekly limit is available (e.g. Gemini 4 Argon):
+  if (group.limitWeekly && !group.limit5h) {
+    const badgeW = getBucketBadge(group.limitWeekly, signalMode, 'weekly');
+    const barW = makeProgressBar(group.limitWeekly.remainingPercentage, 10);
+    const resetW = formatTimeRemaining(group.limitWeekly.timeUntilResetMs);
+
+    return `<details>
+<summary>📊 <b>${group.family}</b> &nbsp;·&nbsp; 1w ${badgeW.emoji}</summary>
+
+> **1w**: \`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
+
+</details>`;
+  }
+
+  // Fallback to single percentage format:
+  const badge = getStatusBadge(group.remainingPercentage, { signalMode });
+  const bar = makeProgressBar(group.remainingPercentage, 10);
+  const resetStr = formatTimeRemaining(group.timeUntilResetMs);
+
+  return `<details>
+<summary>📊 <b>${group.family}</b> &nbsp;·&nbsp; ${badge.emoji}</summary>
+
+> **Remaining**: \`${group.remainingPercentage.toFixed(1)}%\` ${badge.emoji} \`${bar}\` (Reset: ${resetStr})${tierLine}
+
+</details>`;
+}
+
+/**
  * Formats a concise, glanceable title for the Chat UI HUD accordion header.
  *
  * @param summary - Parsed quota summary containing model groups and tier information.
@@ -261,17 +317,20 @@ export function formatHookTitle(
 export function formatHookMarkdown(
   summary: QuotaSummary,
   currentModelName?: string,
-  options?: { forceAll?: boolean; format?: 'compact' | 'table'; signalMode?: SignalMode }
+  options?: { forceAll?: boolean; format?: HudFormat; signalMode?: SignalMode }
 ): string {
   const forceAll = options?.forceAll ?? (process.env.AGQ_SHOW_ALL === '1');
-  const preferTable = options?.format === 'table' || process.env.AGQ_HUD_FORMAT === 'table';
+  const hudFormat = resolveHudFormat({ cliFormat: options?.format });
   const signalMode = options?.signalMode ?? 'smart';
 
   const matchedGroup = !forceAll ? findMatchingGroup(summary.groups, currentModelName) : undefined;
 
-  // When a single model is selected, display concise 1-line banner (unless table format is explicitly requested)
-  if (matchedGroup && !preferTable) {
-    return formatCompactHookMarkdown(matchedGroup, summary.userTierName, signalMode);
+  // When a single model is selected, render according to hudFormat (accordion by default)
+  if (matchedGroup && hudFormat !== 'table') {
+    if (hudFormat === 'compact') {
+      return formatCompactHookMarkdown(matchedGroup, summary.userTierName, signalMode);
+    }
+    return formatAccordionHookMarkdown(matchedGroup, summary.userTierName, signalMode);
   }
 
   // Otherwise, render table format

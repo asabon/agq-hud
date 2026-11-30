@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { buildHookOutput } from '../src/hook.js';
 import { parseQuotaSummary } from '../src/client.js';
@@ -9,12 +11,17 @@ import { QuotaSummary } from '../src/types.js';
 describe('Hook PreInvocation Contract Verification', () => {
   const isolatedEnvKeys = ['AGQ_HUD_FORMAT', 'AGQ_SHOW_ALL', 'AGQ_SIGNAL_MODE'] as const;
   const savedEnv: Record<string, string | undefined> = {};
+  const emptyHomeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agq-contract-home-'));
 
   beforeEach(() => {
     for (const key of isolatedEnvKeys) {
       savedEnv[key] = process.env[key];
       delete process.env[key];
     }
+    savedEnv.HOME = process.env.HOME;
+    savedEnv.USERPROFILE = process.env.USERPROFILE;
+    process.env.HOME = emptyHomeDir;
+    process.env.USERPROFILE = emptyHomeDir;
   });
 
   afterEach(() => {
@@ -25,6 +32,20 @@ describe('Hook PreInvocation Contract Verification', () => {
         process.env[key] = savedEnv[key];
       }
     }
+    if (savedEnv.HOME === undefined) {
+      delete process.env.HOME;
+    } else {
+      process.env.HOME = savedEnv.HOME;
+    }
+    if (savedEnv.USERPROFILE === undefined) {
+      delete process.env.USERPROFILE;
+    } else {
+      process.env.USERPROFILE = savedEnv.USERPROFILE;
+    }
+  });
+
+  after(() => {
+    fs.rmSync(emptyHomeDir, { recursive: true, force: true });
   });
 
   const sampleSummary: QuotaSummary = {
@@ -165,6 +186,7 @@ describe('Hook PreInvocation Contract Verification', () => {
     assert.match(result, /USAGE/);
     assert.match(result, /--hook/);
     assert.match(result, /--signal/);
+    assert.match(result, /--format/);
     assert.doesNotMatch(result, /^\s*agq\s+\[/m);
   });
 
@@ -185,7 +207,24 @@ describe('Hook PreInvocation Contract Verification', () => {
     );
   });
 
-  it('applies signalMode in buildHookOutput while keeping 1-line HUD and clean renderInfo', () => {
+  it('rejects invalid --format values in CLI mode with non-zero exit code', () => {
+    const binPath = path.resolve(__dirname, '../../bin/agq.cjs');
+    assert.throws(
+      () => {
+        execFileSync(process.execPath, [binPath, '--format', 'invalid'], {
+          encoding: 'utf8',
+          timeout: 5000,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      },
+      (err: unknown) => {
+        const execErr = err as { status?: number; stderr?: string };
+        return execErr.status === 1 && typeof execErr.stderr === 'string' && execErr.stderr.includes('Invalid --format');
+      }
+    );
+  });
+
+  it('applies signalMode in buildHookOutput with accordion HUD by default and clean renderInfo', () => {
     const weeklyPacedSummary: QuotaSummary = {
       userTierName: 'Google AI Pro',
       allModels: [],
@@ -223,19 +262,30 @@ describe('Hook PreInvocation Contract Verification', () => {
       ],
     };
 
+    // Default accordion mode
     const smartOut = buildHookOutput(weeklyPacedSummary, 'Gemini 3.8 Flash', { signalMode: 'smart' });
     const smartMsg = smartOut.injectSteps?.[0]?.systemMessage;
     assert.ok(smartMsg?.renderInfo?.markdown);
-    assert.equal(smartMsg.renderInfo.markdown.includes('\n'), false);
-    assert.match(smartMsg.renderInfo.markdown, /1w: `58\.0%` 🟢/);
+    assert.match(smartMsg.renderInfo.markdown, /<details>/);
+    assert.match(smartMsg.renderInfo.markdown, /<summary>📊 <b>Gemini 3.8 Flash<\/b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟢<\/summary>/);
+    assert.match(smartMsg.renderInfo.markdown, /> \*\*1w\*\*: `58\.0%` 🟢/);
     assert.match(smartMsg.renderInfo.title || '', /1w: 58\.0% 🟢/);
 
     const thresholdOut = buildHookOutput(weeklyPacedSummary, 'Gemini 3.8 Flash', { signalMode: 'threshold' });
     const thresholdMsg = thresholdOut.injectSteps?.[0]?.systemMessage;
     assert.ok(thresholdMsg?.renderInfo?.markdown);
-    assert.equal(thresholdMsg.renderInfo.markdown.includes('\n'), false);
-    assert.match(thresholdMsg.renderInfo.markdown, /1w: `58\.0%` 🟡/);
+    assert.match(thresholdMsg.renderInfo.markdown, /<details>/);
+    assert.match(thresholdMsg.renderInfo.markdown, /<summary>📊 <b>Gemini 3.8 Flash<\/b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟡<\/summary>/);
+    assert.match(thresholdMsg.renderInfo.markdown, /> \*\*1w\*\*: `58\.0%` 🟡/);
     assert.match(thresholdMsg.renderInfo.title || '', /1w: 58\.0% 🟡/);
+
+    // Compact mode override produces single-line without details tag
+    const compactOut = buildHookOutput(weeklyPacedSummary, 'Gemini 3.8 Flash', { format: 'compact' });
+    const compactMsg = compactOut.injectSteps?.[0]?.systemMessage;
+    assert.ok(compactMsg?.renderInfo?.markdown);
+    assert.equal(compactMsg.renderInfo.markdown.includes('\n'), false);
+    assert.doesNotMatch(compactMsg.renderInfo.markdown, /<details>/);
+    assert.match(compactMsg.renderInfo.markdown, /> 📊 \*\*Gemini 3.8 Flash\*\*/);
   });
 
   it('exposes only agq-hud binary command in package.json', async () => {

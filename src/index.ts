@@ -1,9 +1,9 @@
 import { fetchFullQuota, parseQuotaSummary } from './client.js';
-import { parseSignalMode, resolveSignalMode } from './config.js';
+import { parseHudFormat, parseSignalMode, resolveHudFormat, resolveSignalMode } from './config.js';
 import { detectConnection } from './detector.js';
 import { formatCliTable } from './formatter.js';
 import { buildHookOutput } from './hook.js';
-import { HookInput, SignalMode } from './types.js';
+import { HookInput, HudFormat, SignalMode } from './types.js';
 
 export { buildHookOutput };
 
@@ -52,7 +52,11 @@ async function readStdin(): Promise<string> {
  *
  * @param flags - Command line flags controlling hook display options.
  */
-async function handleHookMode(flags: { showAll?: boolean; signalMode: SignalMode }): Promise<void> {
+async function handleHookMode(flags: {
+  showAll?: boolean;
+  signalMode: SignalMode;
+  format: HudFormat;
+}): Promise<void> {
   try {
     const rawInput = await readStdin();
     let hookInput: HookInput = {};
@@ -76,6 +80,7 @@ async function handleHookMode(flags: { showAll?: boolean; signalMode: SignalMode
     const output = buildHookOutput(summary, hookInput.modelName, {
       forceAll: flags.showAll,
       signalMode: flags.signalMode,
+      format: flags.format,
     });
 
     process.stdout.write(JSON.stringify(output) + '\n');
@@ -137,13 +142,14 @@ OPTIONS:
   --hook                 Run in Lifecycle Hook mode (PreInvocation JSON contract)
   --all                  Display all models in HUD (disables active model filter)
   --signal <mode>        Signal display mode: 'smart' (default) or 'threshold'
+  --format <format>      HUD display format: 'accordion' (default), 'compact', or 'table'
   -v, --verbose          Display all model sub-variants and detailed breakdown
   --json                 Output quota summary in raw JSON format
   -V, --version          Show version number
   -h, --help             Show this help message
 
 CONFIGURATION:
-  Precedence: --signal > AGQ_SIGNAL_MODE > ~/.gemini/config/agq-hud.json > 'smart'
+  Precedence: CLI flag > environment variable > ~/.gemini/config/agq-hud.json > default
 
 EXAMPLES:
   agq-hud                    Show concise quota summary table in terminal
@@ -163,6 +169,8 @@ interface ParsedArgs {
   json: boolean;
   signalRaw?: string;
   signalMissingValue: boolean;
+  formatRaw?: string;
+  formatMissingValue: boolean;
   filter?: string;
 }
 
@@ -175,6 +183,7 @@ function parseCliArgs(args: string[]): ParsedArgs {
     verbose: false,
     json: false,
     signalMissingValue: false,
+    formatMissingValue: false,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -201,6 +210,16 @@ function parseCliArgs(args: string[]): ParsedArgs {
       }
     } else if (arg.startsWith('--signal=')) {
       parsed.signalRaw = arg.slice('--signal='.length);
+    } else if (arg === '--format') {
+      const next = args[i + 1];
+      if (next !== undefined && !next.startsWith('-')) {
+        parsed.formatRaw = next;
+        i++;
+      } else {
+        parsed.formatMissingValue = true;
+      }
+    } else if (arg.startsWith('--format=')) {
+      parsed.formatRaw = arg.slice('--format='.length);
     } else if (!arg.startsWith('-') && parsed.filter === undefined) {
       parsed.filter = arg;
     }
@@ -233,10 +252,19 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  if (!parsed.hook && (parsed.formatMissingValue || (parsed.formatRaw !== undefined && !parseHudFormat(parsed.formatRaw)))) {
+    const detail = parsed.formatMissingValue
+      ? 'Missing value for --format.'
+      : `Invalid --format value: "${parsed.formatRaw}".`;
+    console.error(`❌ ${detail} Expected 'accordion', 'compact', or 'table'.`);
+    process.exit(1);
+  }
+
   const signalMode = resolveSignalMode({ cliMode: parsed.signalRaw });
+  const hudFormat = resolveHudFormat({ cliFormat: parsed.formatRaw });
 
   if (parsed.hook) {
-    await handleHookMode({ showAll: parsed.showAll, signalMode });
+    await handleHookMode({ showAll: parsed.showAll, signalMode, format: hudFormat });
     return;
   }
 

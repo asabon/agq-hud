@@ -1,5 +1,8 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   formatTimeRemaining,
   makeProgressBar,
@@ -9,6 +12,7 @@ import {
   getSmartWeeklyBadge,
   getStatusBadge,
   formatCompactHookMarkdown,
+  formatAccordionHookMarkdown,
   formatHookTitle,
   formatHookMarkdown,
   formatCliTable,
@@ -124,12 +128,17 @@ describe('findMatchingGroup', () => {
 describe('formatHookTitle and formatHookMarkdown', () => {
   const isolatedEnvKeys = ['AGQ_HUD_FORMAT', 'AGQ_SHOW_ALL', 'AGQ_SIGNAL_MODE'] as const;
   const savedEnv: Record<string, string | undefined> = {};
+  const emptyHomeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agq-formatter-home-'));
 
   beforeEach(() => {
     for (const key of isolatedEnvKeys) {
       savedEnv[key] = process.env[key];
       delete process.env[key];
     }
+    savedEnv.HOME = process.env.HOME;
+    savedEnv.USERPROFILE = process.env.USERPROFILE;
+    process.env.HOME = emptyHomeDir;
+    process.env.USERPROFILE = emptyHomeDir;
   });
 
   afterEach(() => {
@@ -140,6 +149,20 @@ describe('formatHookTitle and formatHookMarkdown', () => {
         process.env[key] = savedEnv[key];
       }
     }
+    if (savedEnv.HOME === undefined) {
+      delete process.env.HOME;
+    } else {
+      process.env.HOME = savedEnv.HOME;
+    }
+    if (savedEnv.USERPROFILE === undefined) {
+      delete process.env.USERPROFILE;
+    } else {
+      process.env.USERPROFILE = savedEnv.USERPROFILE;
+    }
+  });
+
+  after(() => {
+    fs.rmSync(emptyHomeDir, { recursive: true, force: true });
   });
 
   const sampleSummary: QuotaSummary = {
@@ -199,10 +222,29 @@ describe('formatHookTitle and formatHookMarkdown', () => {
     assert.match(md, /Google AI Pro/);
   });
 
-  it('formats hook markdown in table mode when requested', () => {
-    const md = formatHookMarkdown(sampleSummary, 'Gemini 3.8 Flash', { format: 'table' });
-    assert.match(md, /\| Model \| 5h Limit \| 1w Limit \|/);
-    assert.match(md, /Gemini 3.8 Flash/);
+  it('formats accordion hook markdown with clean summary and graphical gauges', () => {
+    const md = formatAccordionHookMarkdown(sampleSummary.groups[0], 'Google AI Pro');
+    assert.match(md, /<details>/);
+    assert.match(md, /<summary>📊 <b>Gemini 3.8 Flash<\/b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟢<\/summary>/);
+    assert.match(md, /> \*\*5h\*\*: `80\.5%` 🟢 `████████░░` \(Reset: 1h 0m\)/);
+    assert.match(md, /> \*\*1w\*\*: `70\.0%` 🟢 `███████░░░` \(Reset: 1d 0h\)/);
+    assert.match(md, /\*Tier: Google AI Pro\*/);
+    assert.match(md, /<\/details>/);
+  });
+
+  it('formats hook markdown in accordion mode by default and allows compact or table override', () => {
+    const defaultMd = formatHookMarkdown(sampleSummary, 'Gemini 3.8 Flash');
+    assert.match(defaultMd, /<details>/);
+    assert.match(defaultMd, /<summary>📊 <b>Gemini 3.8 Flash<\/b>/);
+
+    const compactMd = formatHookMarkdown(sampleSummary, 'Gemini 3.8 Flash', { format: 'compact' });
+    assert.match(compactMd, /> 📊 \*\*Gemini 3.8 Flash\*\*/);
+    assert.doesNotMatch(compactMd, /<details>/);
+
+    const tableMd = formatHookMarkdown(sampleSummary, 'Gemini 3.8 Flash', { format: 'table' });
+    assert.match(tableMd, /\| Model \| 5h Limit \| 1w Limit \|/);
+    assert.match(tableMd, /Gemini 3.8 Flash/);
+    assert.doesNotMatch(tableMd, /<details>/);
   });
 
   it('formats CLI table output', () => {

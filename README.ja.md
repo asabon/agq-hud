@@ -90,9 +90,18 @@ npm link
 
 プラグインを有効化すると、ユーザーの発言ごとに `hooks.json` の `PreInvocation` フックが自動実行され、同梱エージェントルール（`rules/AGENTS.md`）と連動して以下の2か所に表示されます：
 
-1. **アシスタント返答フッター**: 会話の末尾にコンパクトなバナーとして常時自動表示されます：
+1. **アシスタント返答フッター**: 会話の末尾に極小アコーディオンとして常時自動表示されます：
 
-   > 📊 **Gemini 3.8 Flash** &nbsp;·&nbsp; 5h: `64.5%` 🟢 (3m) &nbsp;·&nbsp; 1w: `75.5%` 🟢 (5d 16h) &nbsp;·&nbsp; `Google AI Pro`
+   ```markdown
+   <details>
+   <summary>📊 <b>Gemini 3.8 Flash</b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟢</summary>
+
+   > **5h**: `64.5%` 🟢 `██████░░░░` (Reset: 3m)  
+   > **1w**: `75.5%` 🟢 `████████░░` (Reset: 5d 16h)  
+   > *Tier: Google AI Pro*
+
+   </details>
+   ```
 
 2. **折りたたみアコーディオン見出し**: チャット UI 上部のシステムメッセージアコーディオンの見出し（`renderInfo.title`）にも現在の残量ステータスが表示されます。
 
@@ -157,23 +166,24 @@ HUD および CLI テーブルのシグナル表示は、いずれも **🟢 / �
 
 #### 設定ファイル（`~/.gemini/config/agq-hud.json`）
 
-`~/.gemini/config/agq-hud.json` に設定を保存することでデフォルトの表示モードを切り替えられます：
+`~/.gemini/config/agq-hud.json` に設定を保存することでデフォルトの表示モードや表示形式を切り替えられます：
 
 ```json
 {
-  "signalMode": "smart"
+  "signalMode": "smart",
+  "hudFormat": "accordion"
 }
 ```
 
 #### 環境変数 & 優先順位
 
-優先順位: `--signal` CLI オプション > `AGQ_SIGNAL_MODE` > `~/.gemini/config/agq-hud.json` > `smart`
+優先順位: CLI オプション > 環境変数 > `~/.gemini/config/agq-hud.json` > デフォルト
 
 | 環境変数 | 設定値 | 説明 |
 | :--- | :--- | :--- |
 | `AGQ_SIGNAL_MODE` | `smart`, `threshold` | シグナル判定モードを指定（デフォルト: `smart`）。`--signal` で上書き可能。 |
+| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | HUD 表示形式を指定: ゲージバー付きアコーディオン（`accordion`, デフォルト）、プレーン1行バナー（`compact`）、テーブル形式（`table`、全モデル表示には `--all` が必要）。`--format` で上書き可能。 |
 | `AGQ_SHOW_ALL` | `1`, `true` | 全モデルのテーブル一覧を HUD に表示（アクティブモデル絞り込みを無効化）。`--all` と同等。 |
-| `AGQ_HUD_FORMAT` | `table`, `compact` | 単一モデル検出時でもテーブル形式で表示を強制（デフォルト: `compact`）。 |
 
 ---
 

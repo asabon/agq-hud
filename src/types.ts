@@ -164,7 +164,9 @@ export interface HookInput {
 }
 
 export type SignalMode = 'smart' | 'threshold';
+export type HudFormat = 'accordion' | 'compact' | 'table';
 
 export interface AgqConfig {
   signalMode?: SignalMode;
+  hudFormat?: HudFormat;
 }
