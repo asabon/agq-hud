@@ -183,7 +183,7 @@ Precedence: CLI flag > environment variable > `~/.gemini/config/agq-hud.json` > 
 | Variable | Values | Description |
 | :--- | :--- | :--- |
 | `AGQ_SIGNAL_MODE` | `smart`, `threshold` | Select signal evaluation mode (default: `smart`). Overridden by `--signal`. |
-| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | Select HUD display format: collapsible gauge accordion (`accordion`, default), plain 1-line banner (`compact`), or full table (`table`). Overridden by `--format`. |
+| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | Select HUD display format: collapsible gauge accordion (`accordion`, default), plain 1-line banner (`compact`), or table format (`table`, use `--all` to show all models). Overridden by `--format`. |
 | `AGQ_SHOW_ALL` | `1`, `true` | Show full table of all models in HUD (disables active model filter). Equivalent to `--all`. |
 
 ---

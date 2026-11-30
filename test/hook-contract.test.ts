@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { buildHookOutput } from '../src/hook.js';
 import { parseQuotaSummary } from '../src/client.js';
@@ -9,12 +11,17 @@ import { QuotaSummary } from '../src/types.js';
 describe('Hook PreInvocation Contract Verification', () => {
   const isolatedEnvKeys = ['AGQ_HUD_FORMAT', 'AGQ_SHOW_ALL', 'AGQ_SIGNAL_MODE'] as const;
   const savedEnv: Record<string, string | undefined> = {};
+  const emptyHomeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agq-contract-home-'));
 
   beforeEach(() => {
     for (const key of isolatedEnvKeys) {
       savedEnv[key] = process.env[key];
       delete process.env[key];
     }
+    savedEnv.HOME = process.env.HOME;
+    savedEnv.USERPROFILE = process.env.USERPROFILE;
+    process.env.HOME = emptyHomeDir;
+    process.env.USERPROFILE = emptyHomeDir;
   });
 
   afterEach(() => {
@@ -25,6 +32,20 @@ describe('Hook PreInvocation Contract Verification', () => {
         process.env[key] = savedEnv[key];
       }
     }
+    if (savedEnv.HOME === undefined) {
+      delete process.env.HOME;
+    } else {
+      process.env.HOME = savedEnv.HOME;
+    }
+    if (savedEnv.USERPROFILE === undefined) {
+      delete process.env.USERPROFILE;
+    } else {
+      process.env.USERPROFILE = savedEnv.USERPROFILE;
+    }
+  });
+
+  after(() => {
+    fs.rmSync(emptyHomeDir, { recursive: true, force: true });
   });
 
   const sampleSummary: QuotaSummary = {

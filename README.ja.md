@@ -182,7 +182,7 @@ HUD および CLI テーブルのシグナル表示は、いずれも **🟢 / �
 | 環境変数 | 設定値 | 説明 |
 | :--- | :--- | :--- |
 | `AGQ_SIGNAL_MODE` | `smart`, `threshold` | シグナル判定モードを指定（デフォルト: `smart`）。`--signal` で上書き可能。 |
-| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | HUD 表示形式を指定: ゲージバー付きアコーディオン（`accordion`, デフォルト）、プレーン1行バナー（`compact`）、全モデル一覧表（`table`）。`--format` で上書き可能。 |
+| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | HUD 表示形式を指定: ゲージバー付きアコーディオン（`accordion`, デフォルト）、プレーン1行バナー（`compact`）、テーブル形式（`table`、全モデル表示には `--all` が必要）。`--format` で上書き可能。 |
 | `AGQ_SHOW_ALL` | `1`, `true` | 全モデルのテーブル一覧を HUD に表示（アクティブモデル絞り込みを無効化）。`--all` と同等。 |
 
 ---
