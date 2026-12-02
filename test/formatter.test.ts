@@ -226,9 +226,8 @@ describe('formatHookTitle and formatHookMarkdown', () => {
     const md = formatAccordionHookMarkdown(sampleSummary.groups[0], 'Google AI Pro');
     assert.match(md, /<details>/);
     assert.match(md, /<summary>📊 <b>Gemini 3.8 Flash<\/b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟢<\/summary>/);
-    assert.match(md, /> \*\*5h\*\*: `80\.5%` 🟢 `████████░░` \(Reset: 1h 0m\)/);
-    assert.match(md, /> \*\*1w\*\*: `70\.0%` 🟢 `███████░░░` \(Reset: 1d 0h\)/);
-    assert.match(md, /\*Tier: Google AI Pro\*/);
+    assert.match(md, /> \*\*5h\*\*: `80\.5%` 🟢 `████████░░` \(Reset: 1h 0m\) {2}\n/);
+    assert.match(md, /> \*\*1w\*\*: `70\.0%` 🟢 `███████░░░` \(Reset: 1d 0h\) {2}\n> \*Tier: Google AI Pro\*/);
     assert.match(md, /<\/details>/);
   });
 
