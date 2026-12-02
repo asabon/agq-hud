@@ -804,7 +804,7 @@ function formatCompactHookMarkdown(group, userTierName, signalMode = "smart") {
   return `> \u{1F4CA} **${group.family}** &nbsp;\xB7&nbsp; ${pctDisplay} ${badge.emoji} \`${bar}\` &nbsp;\xB7&nbsp; Reset: **${resetStr}**${tier}`;
 }
 function formatAccordionHookMarkdown(group, userTierName, signalMode = "smart") {
-  const tierLine = userTierName ? `
+  const tierLine = userTierName ? `  
 > *Tier: ${userTierName}*` : "";
   if (group.limit5h && group.limitWeekly) {
     const badge5h = getBucketBadge(group.limit5h, signalMode, "5h");

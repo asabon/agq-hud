@@ -229,7 +229,7 @@ export function formatAccordionHookMarkdown(
   userTierName?: string,
   signalMode: SignalMode = 'smart'
 ): string {
-  const tierLine = userTierName ? `\n> *Tier: ${userTierName}*` : '';
+  const tierLine = userTierName ? `  \n> *Tier: ${userTierName}*` : '';
 
   // If both 5h and weekly limits are available:
   if (group.limit5h && group.limitWeekly) {
