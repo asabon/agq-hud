@@ -126,7 +126,7 @@ async function handleCliMode(flags: {
   }
 }
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 function printHelp(): void {
   console.log(`
