@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v0.3.0] - 2026-12-02
+
+### Added
+- **Collapsible Accordion HUD with Graphical Gauges (`accordion`)**:
+  - Replaced the default inline footer banner with an ultra-compact `<details>` accordion (`📊 **Model** · 5h 🟢 · 1w 🟡`), hiding detailed metrics until expanded (#20).
+  - Expanding the accordion displays visual progress bars (`████████░░`), exact remaining percentages, reset countdowns, and the user's tier.
+  - Added `--format <accordion|compact|table>` CLI flag and `hudFormat` config key in `~/.gemini/config/agq-hud.json`, alongside `AGQ_HUD_FORMAT`, with precedence `CLI > env > config > accordion` (#20).
+- **Updated Agent Rule (`rules/AGENTS.md`)**:
+  - Updated assistant footer instructions and example template to support `<details>` accordion HUD rendering.
+
+### Fixed
+- **Accordion Tier Line Break**:
+  - Added trailing double spaces (`  `) before `*Tier: ...*` in `formatAccordionHookMarkdown` so the tier label renders cleanly on its own line inside the blockquote (#21).
+
+### Quality & Testing
+- Added configuration parsing and precedence tests for `hudFormat` (`test/config.test.ts`), accordion formatting tests (`test/formatter.test.ts`), and hook contract tests (`test/hook-contract.test.ts`).
+- Isolated `HOME` and `USERPROFILE` in formatter and hook contract test suites so local developer config files cannot interfere with test runs.
+
 ## [v0.2.0] - 2026-11-27
 
 ### Added
