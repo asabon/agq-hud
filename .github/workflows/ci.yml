@@ -44,6 +44,7 @@ jobs:
         run: npm test
 
       - name: CLI & Hook smoke test
+        shell: bash
         run: |
           node bin/agq.cjs --version
           node bin/agq.cjs --help >/dev/null
