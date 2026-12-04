@@ -45,6 +45,9 @@ jobs:
         run: |
           {
             echo "## Test Coverage"
+            echo ""
+            echo "> Note: CLI entrypoint (\`src/index.ts\`) is tested via \`bin/agq.cjs\` subprocesses in \`hook-contract.test.ts\` and is intentionally excluded from \`src/**\` coverage totals."
+            echo ""
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           npm run test:coverage | tee -a "$GITHUB_STEP_SUMMARY"
