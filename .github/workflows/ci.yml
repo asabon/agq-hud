@@ -40,6 +40,19 @@ jobs:
       - name: Verify bin/agq.cjs is up to date
         run: git diff --exit-code bin/agq.cjs
 
+      - name: Test coverage
+        shell: bash
+        run: |
+          {
+            echo "## Test Coverage"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          npm run test:coverage | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Runtime dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Repository conventions check
         run: |
           node -e "

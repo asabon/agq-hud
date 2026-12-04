@@ -18,7 +18,12 @@ if (testFiles.length === 0) {
   process.exit(1);
 }
 
-const result = cp.spawnSync(process.execPath, ['--test', ...testFiles], {
+const withCoverage = process.argv.includes('--coverage');
+const nodeArgs = withCoverage
+  ? ['--enable-source-maps', '--test', '--experimental-test-coverage', ...testFiles]
+  : ['--test', ...testFiles];
+
+const result = cp.spawnSync(process.execPath, nodeArgs, {
   stdio: 'inherit',
 });
 
