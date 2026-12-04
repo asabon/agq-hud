@@ -22,7 +22,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
@@ -39,6 +39,22 @@ jobs:
 
       - name: Verify bin/agq.cjs is up to date
         run: git diff --exit-code bin/agq.cjs
+
+      - name: Test coverage
+        shell: bash
+        run: |
+          {
+            echo "## Test Coverage"
+            echo ""
+            echo "> Note: CLI entrypoint (\`src/index.ts\`) is tested via \`bin/agq.cjs\` subprocesses in \`hook-contract.test.ts\` and is intentionally excluded from \`src/**\` coverage totals."
+            echo ""
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          npm run test:coverage | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Runtime dependency audit
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Repository conventions check
         run: |
