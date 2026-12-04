@@ -28,6 +28,7 @@ jobs:
 
       - name: Audit all dependencies (report)
         id: audit-all
+        if: ${{ success() || failure() }}
         continue-on-error: true
         run: |
           {

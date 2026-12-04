@@ -20,7 +20,7 @@ if (testFiles.length === 0) {
 
 const withCoverage = process.argv.includes('--coverage');
 const nodeArgs = withCoverage
-  ? ['--test', '--experimental-test-coverage', '--test-reporter=spec', ...testFiles]
+  ? ['--enable-source-maps', '--test', '--experimental-test-coverage', '--test-reporter=spec', ...testFiles]
   : ['--test', ...testFiles];
 
 const result = cp.spawnSync(process.execPath, nodeArgs, {
