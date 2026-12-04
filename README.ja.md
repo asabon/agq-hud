@@ -182,8 +182,8 @@ HUD および CLI テーブルのシグナル表示は、いずれも **🟢 / �
 | 環境変数 | 設定値 | 説明 |
 | :--- | :--- | :--- |
 | `AGQ_SIGNAL_MODE` | `smart`, `threshold` | シグナル判定モードを指定（デフォルト: `smart`）。`--signal` で上書き可能。 |
-| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | HUD 表示形式を指定: ゲージバー付きアコーディオン（`accordion`, デフォルト）、プレーン1行バナー（`compact`）、テーブル形式（`table`、全モデル表示には `--all` が必要）。`--format` で上書き可能。 |
-| `AGQ_SHOW_ALL` | `1`, `true` | 全モデルのテーブル一覧を HUD に表示（アクティブモデル絞り込みを無効化）。`--all` と同等。 |
+| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | HUD 表示形式を指定: ゲージバー付きアコーディオン（`accordion`, デフォルト）、プレーン1行バナー（`compact`）、テーブル形式（`table`、全モデル表示には `--all` または `AGQ_SHOW_ALL=1` を併用）。`--format`（Hook モード）で上書き可能。 |
+| `AGQ_SHOW_ALL` | `1` | 全モデルのテーブル一覧を HUD に表示（アクティブモデル絞り込みを無効化）。`--all`（Hook モード）と同等。 |
 
 ---
 
@@ -212,8 +212,10 @@ agq-hud/
 │   ├── hook-contract.test.ts # Antigravity 規約検証テスト
 │   ├── formatter.test.ts     # フォーマット・計算ロジック単体テスト
 │   ├── config.test.ts        # 設定・優先順位単体テスト
+│   ├── detector.test.ts      # プロセス/ポート自動探索単体テスト
 │   └── run.cjs               # テストランナー
-└── README.md           # ドキュメント（英語）
+├── README.md                 # ドキュメント（英語）
+└── README.ja.md              # ドキュメント（日本語）
 ```
 
 ---
@@ -232,6 +234,9 @@ npm run lint
 
 # 単体テスト & 規約検証テスト
 npm test
+
+# カバレッジ付きテスト実行
+npm run test:coverage
 
 # バンドル (bin/agq.cjs 生成)
 npm run build

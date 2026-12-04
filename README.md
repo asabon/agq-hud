@@ -18,7 +18,7 @@ A lightweight Antigravity plugin and standalone CLI tool that displays real-time
    - Updates the chat UI's **collapsible accordion header** (`renderInfo.title`) with the current model's quota percentage and reset time.
    - **Dual Limit Visibility (5h & Weekly)**: Communicates with Antigravity's `RetrieveUserQuotaSummary` RPC to track both short-term 5-hour rolling limits and full 1-week limits simultaneously.
    - **Ultra-compact single-line HUD**: By default, displays only the currently active conversation model as an unobtrusive single-line status banner.
-   - Fallback / customizable: Automatically falls back to full table view if the active model cannot be detected, or when `--all` / `AGQ_SHOW_ALL=1` is configured.
+   - Fallback / customizable: Automatically falls back to full table view if the active model cannot be detected, or when `--all` / `AGQ_SHOW_ALL=1` is configured. You can also switch to table format using `AGQ_HUD_FORMAT=table`.
 
 2. **Standalone Terminal CLI (`agq-hud`)**
    - Run `agq-hud` from any terminal or PowerShell window to view 5-hour and weekly quota gauges and reset timers.
@@ -183,8 +183,8 @@ Precedence: CLI flag > environment variable > `~/.gemini/config/agq-hud.json` > 
 | Variable | Values | Description |
 | :--- | :--- | :--- |
 | `AGQ_SIGNAL_MODE` | `smart`, `threshold` | Select signal evaluation mode (default: `smart`). Overridden by `--signal`. |
-| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | Select HUD display format: collapsible gauge accordion (`accordion`, default), plain 1-line banner (`compact`), or table format (`table`, use `--all` to show all models). Overridden by `--format`. |
-| `AGQ_SHOW_ALL` | `1`, `true` | Show full table of all models in HUD (disables active model filter). Equivalent to `--all`. |
+| `AGQ_HUD_FORMAT` | `accordion`, `compact`, `table` | Select HUD display format: collapsible gauge accordion (`accordion`, default), plain 1-line banner (`compact`), or table format (`table`, combine with `--all` or `AGQ_SHOW_ALL=1` to show all models). Overridden by `--format` (Hook mode). |
+| `AGQ_SHOW_ALL` | `1` | Show full table of all models in HUD (disables active model filter). Equivalent to `--all` (Hook mode). |
 
 ---
 
@@ -213,8 +213,10 @@ agq-hud/
 │   ├── hook-contract.test.ts # Antigravity contract verification tests
 │   ├── formatter.test.ts     # Formatting & calculation unit tests
 │   ├── config.test.ts        # Config & precedence unit tests
+│   ├── detector.test.ts      # Process/port discovery unit tests
 │   └── run.cjs               # Test runner
-└── README.md           # Documentation
+├── README.md                 # Documentation (English)
+└── README.ja.md              # Documentation (Japanese)
 ```
 
 ---
@@ -233,6 +235,9 @@ npm run lint
 
 # Run contract and unit tests
 npm test
+
+# Run tests with code coverage
+npm run test:coverage
 
 # Build bundle (generates bin/agq.cjs)
 npm run build
