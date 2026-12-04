@@ -12,6 +12,10 @@ A lightweight Antigravity plugin and standalone CLI tool that displays real-time
 | :--- | :--- |
 | ![Collapsed HUD](assets/hud-collapsed.png) | ![Expanded HUD](assets/hud-expanded.png) |
 
+**CLI (`agq-hud`)**
+
+![CLI Output](assets/cli-output.png)
+
 ---
 
 ## ✨ Key Features

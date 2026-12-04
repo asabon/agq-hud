@@ -12,6 +12,10 @@ Antigravity 2.0 / CLI / IDE 向けに、各 AI モデル（Gemini, Claude, GPT-O
 | :--- | :--- |
 | ![折りたたみ時の HUD](assets/hud-collapsed.png) | ![展開時の HUD](assets/hud-expanded.png) |
 
+**CLI (`agq-hud`)**
+
+![CLI 出力例](assets/cli-output.png)
+
 ---
 
 ## ✨ 主な特長
