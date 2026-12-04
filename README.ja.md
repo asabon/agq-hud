@@ -8,6 +8,10 @@
 
 Antigravity 2.0 / CLI / IDE 向けに、各 AI モデル（Gemini, Claude, GPT-OSS 等）の **Quota（残量メーター・リセット時間）** を毎ターンチャット画面上にインライン表示する公式仕様の Antigravity プラグイン & CLI ツールです。
 
+| 折りたたみ時（デフォルト） | 展開時 |
+| :--- | :--- |
+| ![折りたたみ時の HUD](assets/hud-collapsed.png) | ![展開時の HUD](assets/hud-expanded.png) |
+
 ---
 
 ## ✨ 主な特長
@@ -198,6 +202,7 @@ agq-hud/
 ├── eslint.config.mjs   # ESLint コード品質ルール設定
 ├── rules/
 │   └── AGENTS.md       # アシスタント返答フッター表示用エージェントルール
+├── assets/             # ドキュメント用スクリーンショット
 ├── bin/
 │   └── agq.cjs         # バンドル済み単一実行ファイル（配布用）
 ├── src/

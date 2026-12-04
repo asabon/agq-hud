@@ -8,6 +8,10 @@
 
 A lightweight Antigravity plugin and standalone CLI tool that displays real-time **AI model quota gauges and reset countdowns** (for Gemini, Claude, GPT-OSS, and more) inline in your chat turns and terminal for Antigravity 2.0, CLI, and IDE.
 
+| Collapsed (Default) | Expanded |
+| :--- | :--- |
+| ![Collapsed HUD](assets/hud-collapsed.png) | ![Expanded HUD](assets/hud-expanded.png) |
+
 ---
 
 ## ✨ Key Features
@@ -199,6 +203,7 @@ agq-hud/
 ├── eslint.config.mjs   # ESLint code quality rules
 ├── rules/
 │   └── AGENTS.md       # Plugin agent rule for assistant footer HUD display
+├── assets/             # Screenshots for documentation
 ├── bin/
 │   └── agq.cjs         # Pre-bundled standalone executable
 ├── src/
