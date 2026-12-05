@@ -78,7 +78,7 @@ async function handleHookMode(flags: {
     const { statusData, quotaSummaryData } = await fetchFullQuota(conn, 2500);
     const summary = parseQuotaSummary(statusData, quotaSummaryData);
     const output = buildHookOutput(summary, hookInput.modelName, {
-      forceAll: flags.showAll,
+      forceAll: flags.showAll || undefined,
       signalMode: flags.signalMode,
       format: flags.format,
     });
