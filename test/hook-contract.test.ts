@@ -288,6 +288,28 @@ describe('Hook PreInvocation Contract Verification', () => {
     assert.match(compactMsg.renderInfo.markdown, /> 📊 \*\*Gemini 3.8 Flash\*\*/);
   });
 
+  it('honors AGQ_SHOW_ALL=1 when forceAll is omitted (undefined)', () => {
+    const prev = process.env.AGQ_SHOW_ALL;
+    process.env.AGQ_SHOW_ALL = '1';
+    try {
+      const output = buildHookOutput(sampleSummary, 'Gemini 3.8 Flash', {
+        forceAll: undefined,
+      });
+      const msg = output.injectSteps?.[0]?.systemMessage;
+      assert.ok(msg?.renderInfo?.markdown);
+      assert.doesNotMatch(msg.renderInfo.markdown, /<details>/);
+      assert.match(msg.renderInfo.markdown, /\| Model \|/);
+      assert.match(msg.renderInfo.markdown, /Gemini 3\.8 Flash/);
+      assert.equal(msg.renderInfo.title, '⚡ Model Quota HUD (Google AI Pro)');
+    } finally {
+      if (prev === undefined) {
+        delete process.env.AGQ_SHOW_ALL;
+      } else {
+        process.env.AGQ_SHOW_ALL = prev;
+      }
+    }
+  });
+
   it('exposes only agq-hud binary command in package.json', async () => {
     const pkgPath = path.resolve(__dirname, '../../package.json');
     const { readFileSync } = await import('node:fs');
