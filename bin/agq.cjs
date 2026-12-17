@@ -669,6 +669,10 @@ var SMART_GREEN_HOLD_RATIO = 0.9;
 var SMART_YELLOW_HOLD_RATIO = 0.6;
 var THRESHOLD_GREEN_PCT = 60;
 var THRESHOLD_YELLOW_PCT = 25;
+var PCT_DISPLAY_WIDTH = 6;
+function formatPercentage(percentage) {
+  return `${percentage.toFixed(1)}%`.padStart(PCT_DISPLAY_WIDTH);
+}
 function formatTimeRemaining(ms) {
   if (ms === void 0 || isNaN(ms)) return "Unknown";
   if (ms <= 0) return "Reset now";
@@ -816,8 +820,8 @@ function formatAccordionHookMarkdown(group, userTierName, signalMode = "smart") 
     return `<details>
 <summary>\u{1F4CA} <b>${group.family}</b> &nbsp;\xB7&nbsp; 5h ${badge5h.emoji} &nbsp;\xB7&nbsp; 1w ${badgeW.emoji}</summary>
 
-> **5h**: \`${group.limit5h.remainingPercentage.toFixed(1)}%\` ${badge5h.emoji} \`${bar5h}\` (Reset: ${reset5h})  
-> **1w**: \`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
+> **5h**: \`${formatPercentage(group.limit5h.remainingPercentage)}\` ${badge5h.emoji} \`${bar5h}\` (Reset: ${reset5h})  
+> **1w**: \`${formatPercentage(group.limitWeekly.remainingPercentage)}\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
 
 </details>`;
   }
@@ -828,7 +832,7 @@ function formatAccordionHookMarkdown(group, userTierName, signalMode = "smart") 
     return `<details>
 <summary>\u{1F4CA} <b>${group.family}</b> &nbsp;\xB7&nbsp; 1w ${badgeW.emoji}</summary>
 
-> **1w**: \`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
+> **1w**: \`${formatPercentage(group.limitWeekly.remainingPercentage)}\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
 
 </details>`;
   }
@@ -838,7 +842,7 @@ function formatAccordionHookMarkdown(group, userTierName, signalMode = "smart") 
   return `<details>
 <summary>\u{1F4CA} <b>${group.family}</b> &nbsp;\xB7&nbsp; ${badge.emoji}</summary>
 
-> **Remaining**: \`${group.remainingPercentage.toFixed(1)}%\` ${badge.emoji} \`${bar}\` (Reset: ${resetStr})${tierLine}
+> **Remaining**: \`${formatPercentage(group.remainingPercentage)}\` ${badge.emoji} \`${bar}\` (Reset: ${resetStr})${tierLine}
 
 </details>`;
 }
@@ -885,8 +889,8 @@ function formatHookMarkdown(summary, currentModelName, options) {
     for (const group of targetGroups) {
       const isCurrent = matchedGroup ? true : currentModelName && (group.models.some((m) => currentModelName.toLowerCase().includes(m.family.toLowerCase())) || currentModelName.toLowerCase().includes(group.family.toLowerCase()));
       const nameDisplay = isCurrent && targetGroups.length > 1 ? `**${group.family}** \u{1F3AF}` : `**${group.family}**`;
-      const p5h = group.limit5h ? `\`${group.limit5h.remainingPercentage.toFixed(1)}%\` ${getBucketBadge(group.limit5h, signalMode, "5h").emoji}` : "-";
-      const pW = group.limitWeekly ? `\`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${getBucketBadge(group.limitWeekly, signalMode, "weekly").emoji}` : "-";
+      const p5h = group.limit5h ? `\`${formatPercentage(group.limit5h.remainingPercentage)}\` ${getBucketBadge(group.limit5h, signalMode, "5h").emoji}` : "-";
+      const pW = group.limitWeekly ? `\`${formatPercentage(group.limitWeekly.remainingPercentage)}\` ${getBucketBadge(group.limitWeekly, signalMode, "weekly").emoji}` : "-";
       const reset5h = group.limit5h ? formatTimeRemaining(group.limit5h.timeUntilResetMs) : "-";
       const resetW = group.limitWeekly ? formatTimeRemaining(group.limitWeekly.timeUntilResetMs) : "-";
       lines.push(`> | ${nameDisplay} | ${p5h} | ${pW} | ${reset5h} | ${resetW} |`);
@@ -900,7 +904,7 @@ function formatHookMarkdown(summary, currentModelName, options) {
       const bar = makeProgressBar(group.remainingPercentage, 10);
       const resetStr = formatTimeRemaining(group.timeUntilResetMs);
       const nameDisplay = isCurrent && targetGroups.length > 1 ? `**${group.family}** \u{1F3AF}` : `**${group.family}**`;
-      const pctDisplay = `\`${group.remainingPercentage.toFixed(1)}%\``;
+      const pctDisplay = `\`${formatPercentage(group.remainingPercentage)}\``;
       lines.push(`> | ${nameDisplay} | ${pctDisplay} ${badge.emoji} | \`${bar}\` | ${resetStr} |`);
     }
   }
@@ -960,7 +964,7 @@ function formatCliTable(summary, verbose = false, isTty = true, filter, signalMo
       if (item.limit5h) {
         const badge = getBucketBadge(item.limit5h, signalMode, "5h");
         color5h = isTty ? badge.colorCode : "";
-        p5hStr = `${item.limit5h.remainingPercentage.toFixed(1)}% ${badge.emoji}`;
+        p5hStr = `${formatPercentage(item.limit5h.remainingPercentage)} ${badge.emoji}`;
       }
       const col5hText = `${color5h}${p5hStr.padEnd(col5h)}${resetCode}`;
       let pWStr = "-";
@@ -968,7 +972,7 @@ function formatCliTable(summary, verbose = false, isTty = true, filter, signalMo
       if (item.limitWeekly) {
         const badge = getBucketBadge(item.limitWeekly, signalMode, "weekly");
         colorW = isTty ? badge.colorCode : "";
-        pWStr = `${item.limitWeekly.remainingPercentage.toFixed(1)}% ${badge.emoji}`;
+        pWStr = `${formatPercentage(item.limitWeekly.remainingPercentage)} ${badge.emoji}`;
       }
       const col1wText = `${colorW}${pWStr.padEnd(col1w)}${resetCode}`;
       const reset5hStr = item.limit5h ? formatTimeRemaining(item.limit5h.timeUntilResetMs) : "-";
@@ -994,7 +998,7 @@ function formatCliTable(summary, verbose = false, isTty = true, filter, signalMo
       const badge = getStatusBadge(item.percentage, { signalMode });
       const color = isTty ? badge.colorCode : "";
       const bar = `[${makeProgressBar(item.percentage, 10)}]`;
-      const pctStr = `${item.percentage.toFixed(1)}%`;
+      const pctStr = formatPercentage(item.percentage);
       const resetStr = formatTimeRemaining(item.resetMs);
       const nameCol = item.name.padEnd(colName);
       const pctCol = `${color}${pctStr.padEnd(colPct)}${resetCode}`;
