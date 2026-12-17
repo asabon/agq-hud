@@ -1116,7 +1116,7 @@ async function handleCliMode(flags) {
     process.exit(1);
   }
 }
-var VERSION = "0.3.0";
+var VERSION = "1.0.0";
 function printHelp() {
   console.log(`
 agq-hud - Antigravity AI Model Quota HUD & CLI (v${VERSION})

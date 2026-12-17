@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.0.0] - 2026-12-18
+
+First stable major release of `agq-hud`, establishing stable CLI options, environment variables, and hook output contracts.
+
+### Fixed
+- **Percentage Display Alignment**:
+  - Right-aligned quota percentage formatting to a fixed 6-character width (`formatPercentage`) so status signals (🟢 / 🟡 / 🔴) and progress gauges align vertically across accordion, markdown, and CLI table outputs (#42, #43).
+- **Hook Mode `AGQ_SHOW_ALL=1` Support**:
+  - Honored `AGQ_SHOW_ALL=1` in hook mode so all model families can be displayed in the chat HUD instead of filtering to only the active model (#36).
+
+### Documentation & Maintenance
+- Synchronized `README.md` and `README.ja.md` and added visual screenshots (`assets/cli-output.png`, `assets/hud-collapsed.png`, `assets/hud-expanded.png`) (#36).
+- Added multi-OS and multi-Node.js CI test matrices, test coverage reporting, security audit workflows, CI sync/convention checks, Dependabot, `CODEOWNERS`, and `agent-devflow` configuration (#26, #27, #35, #37, #44).
+- Updated development dependencies (`esbuild`, `eslint`, `typescript-eslint`, `@types/node`) and GitHub Actions (`actions/checkout`, `actions/setup-node`).
+
 ## [v0.3.0] - 2026-12-02
 
 ### Added
