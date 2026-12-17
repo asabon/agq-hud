@@ -4,3 +4,7 @@ scratch/
 .DS_Store
 Thumbs.db
 *.log
+.flow/*/state.json
+.flow/*/log.jsonl
+.flow/*/runs/
+
