@@ -268,7 +268,7 @@ describe('Hook PreInvocation Contract Verification', () => {
     assert.ok(smartMsg?.renderInfo?.markdown);
     assert.match(smartMsg.renderInfo.markdown, /<details>/);
     assert.match(smartMsg.renderInfo.markdown, /<summary>📊 <b>Gemini 3.8 Flash<\/b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟢<\/summary>/);
-    assert.match(smartMsg.renderInfo.markdown, /> \*\*1w\*\*: `58\.0%` 🟢/);
+    assert.match(smartMsg.renderInfo.markdown, /> \*\*1w\*\*: ` 58\.0%` 🟢/);
     assert.match(smartMsg.renderInfo.title || '', /1w: 58\.0% 🟢/);
 
     const thresholdOut = buildHookOutput(weeklyPacedSummary, 'Gemini 3.8 Flash', { signalMode: 'threshold' });
@@ -276,7 +276,7 @@ describe('Hook PreInvocation Contract Verification', () => {
     assert.ok(thresholdMsg?.renderInfo?.markdown);
     assert.match(thresholdMsg.renderInfo.markdown, /<details>/);
     assert.match(thresholdMsg.renderInfo.markdown, /<summary>📊 <b>Gemini 3.8 Flash<\/b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟡<\/summary>/);
-    assert.match(thresholdMsg.renderInfo.markdown, /> \*\*1w\*\*: `58\.0%` 🟡/);
+    assert.match(thresholdMsg.renderInfo.markdown, /> \*\*1w\*\*: ` 58\.0%` 🟡/);
     assert.match(thresholdMsg.renderInfo.title || '', /1w: 58\.0% 🟡/);
 
     // Compact mode override produces single-line without details tag

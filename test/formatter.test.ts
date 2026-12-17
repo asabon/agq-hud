@@ -226,8 +226,8 @@ describe('formatHookTitle and formatHookMarkdown', () => {
     const md = formatAccordionHookMarkdown(sampleSummary.groups[0], 'Google AI Pro');
     assert.match(md, /<details>/);
     assert.match(md, /<summary>📊 <b>Gemini 3.8 Flash<\/b> &nbsp;·&nbsp; 5h 🟢 &nbsp;·&nbsp; 1w 🟢<\/summary>/);
-    assert.match(md, /> \*\*5h\*\*: `80\.5%` 🟢 `████████░░` \(Reset: 1h 0m\) {2}\n/);
-    assert.match(md, /> \*\*1w\*\*: `70\.0%` 🟢 `███████░░░` \(Reset: 1d 0h\) {2}\n> \*Tier: Google AI Pro\*/);
+    assert.match(md, /> \*\*5h\*\*: ` 80\.5%` 🟢 `████████░░` \(Reset: 1h 0m\) {2}\n/);
+    assert.match(md, /> \*\*1w\*\*: ` 70\.0%` 🟢 `███████░░░` \(Reset: 1d 0h\) {2}\n> \*Tier: Google AI Pro\*/);
     assert.match(md, /<\/details>/);
   });
 
@@ -372,7 +372,7 @@ describe('signal modes (smart and threshold)', () => {
       format: 'table',
       signalMode: 'smart',
     });
-    assert.match(tableSmart, /`55\.0%` 🟡 \| `58\.9%` 🟢/);
+    assert.match(tableSmart, /` 55\.0%` 🟡 \| ` 58\.9%` 🟢/);
 
     const cliSmart = formatCliTable(summary, false, false, undefined, 'smart');
     assert.match(cliSmart, /55\.0% 🟡\s+58\.9% 🟢/);
@@ -390,9 +390,75 @@ describe('signal modes (smart and threshold)', () => {
       format: 'table',
       signalMode: 'threshold',
     });
-    assert.match(tableThreshold, /`55\.0%` 🟡 \| `58\.9%` 🟡/);
+    assert.match(tableThreshold, /` 55\.0%` 🟡 \| ` 58\.9%` 🟡/);
 
     const cliThreshold = formatCliTable(summary, false, false, undefined, 'threshold');
     assert.match(cliThreshold, /55\.0% 🟡\s+58\.9% 🟡/);
+  });
+
+  it('aligns percentages and signals across 2-digit and 100.0% values', () => {
+    const alignSummary: QuotaSummary = {
+      userTierName: 'Google AI Pro',
+      allModels: [],
+      groups: [
+        {
+          family: 'Gemini 4 Hydrogen',
+          remainingPercentage: 98.0,
+          timeUntilResetMs: 4 * HOUR_MS,
+          buckets: [],
+          limit5h: {
+            bucketId: '5h',
+            displayName: '5h',
+            window: '5h',
+            remainingPercentage: 98.0,
+            timeUntilResetMs: 4 * HOUR_MS,
+          },
+          limitWeekly: {
+            bucketId: 'weekly',
+            displayName: 'weekly',
+            window: 'weekly',
+            remainingPercentage: 100.0,
+            timeUntilResetMs: 6 * DAY_MS,
+          },
+          models: [],
+        },
+        {
+          family: 'Claude Opus 5.5',
+          remainingPercentage: 100.0,
+          timeUntilResetMs: 4 * HOUR_MS,
+          buckets: [],
+          limit5h: {
+            bucketId: '5h',
+            displayName: '5h',
+            window: '5h',
+            remainingPercentage: 100.0,
+            timeUntilResetMs: 4 * HOUR_MS,
+          },
+          limitWeekly: {
+            bucketId: 'weekly',
+            displayName: 'weekly',
+            window: 'weekly',
+            remainingPercentage: 5.0,
+            timeUntilResetMs: 6 * DAY_MS,
+          },
+          models: [],
+        },
+      ],
+    };
+
+    const accordion = formatAccordionHookMarkdown(alignSummary.groups[0], 'Google AI Pro');
+    assert.match(accordion, /> \*\*5h\*\*: ` 98\.0%` 🟢/);
+    assert.match(accordion, /> \*\*1w\*\*: `100\.0%` 🟢/);
+
+    const table = formatHookMarkdown(alignSummary, undefined, { forceAll: true, format: 'table' });
+    assert.match(table, /` 98\.0%` 🟢 \| `100\.0%` 🟢/);
+    assert.match(table, /`100\.0%` 🟢 \| ` {2}5\.0%` 🔴/);
+
+    const cli = formatCliTable(alignSummary, false, false);
+    const lines = cli.split('\n');
+    const geminiLine = lines.find((l) => l.includes('Gemini 4 Hydrogen'));
+    const claudeLine = lines.find((l) => l.includes('Claude Opus 5.5'));
+    assert.ok(geminiLine && claudeLine);
+    assert.equal(geminiLine.indexOf('🟢'), claudeLine.indexOf('🟢'));
   });
 });

@@ -13,6 +13,14 @@ const SMART_GREEN_HOLD_RATIO = 0.90;
 const SMART_YELLOW_HOLD_RATIO = 0.60;
 const THRESHOLD_GREEN_PCT = 60;
 const THRESHOLD_YELLOW_PCT = 25;
+const PCT_DISPLAY_WIDTH = 6; // Fixed width for right-aligned percentages (e.g. "100.0%")
+
+/**
+ * Formats a quota percentage with fixed 6-character width so signals and gauges align vertically.
+ */
+export function formatPercentage(percentage: number): string {
+  return `${percentage.toFixed(1)}%`.padStart(PCT_DISPLAY_WIDTH);
+}
 
 export function formatTimeRemaining(ms?: number): string {
   if (ms === undefined || isNaN(ms)) return 'Unknown';
@@ -243,8 +251,8 @@ export function formatAccordionHookMarkdown(
     return `<details>
 <summary>📊 <b>${group.family}</b> &nbsp;·&nbsp; 5h ${badge5h.emoji} &nbsp;·&nbsp; 1w ${badgeW.emoji}</summary>
 
-> **5h**: \`${group.limit5h.remainingPercentage.toFixed(1)}%\` ${badge5h.emoji} \`${bar5h}\` (Reset: ${reset5h})  
-> **1w**: \`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
+> **5h**: \`${formatPercentage(group.limit5h.remainingPercentage)}\` ${badge5h.emoji} \`${bar5h}\` (Reset: ${reset5h})  
+> **1w**: \`${formatPercentage(group.limitWeekly.remainingPercentage)}\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
 
 </details>`;
   }
@@ -258,7 +266,7 @@ export function formatAccordionHookMarkdown(
     return `<details>
 <summary>📊 <b>${group.family}</b> &nbsp;·&nbsp; 1w ${badgeW.emoji}</summary>
 
-> **1w**: \`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
+> **1w**: \`${formatPercentage(group.limitWeekly.remainingPercentage)}\` ${badgeW.emoji} \`${barW}\` (Reset: ${resetW})${tierLine}
 
 </details>`;
   }
@@ -271,7 +279,7 @@ export function formatAccordionHookMarkdown(
   return `<details>
 <summary>📊 <b>${group.family}</b> &nbsp;·&nbsp; ${badge.emoji}</summary>
 
-> **Remaining**: \`${group.remainingPercentage.toFixed(1)}%\` ${badge.emoji} \`${bar}\` (Reset: ${resetStr})${tierLine}
+> **Remaining**: \`${formatPercentage(group.remainingPercentage)}\` ${badge.emoji} \`${bar}\` (Reset: ${resetStr})${tierLine}
 
 </details>`;
 }
@@ -356,10 +364,10 @@ export function formatHookMarkdown(
       const nameDisplay = isCurrent && targetGroups.length > 1 ? `**${group.family}** 🎯` : `**${group.family}**`;
 
       const p5h = group.limit5h
-        ? `\`${group.limit5h.remainingPercentage.toFixed(1)}%\` ${getBucketBadge(group.limit5h, signalMode, '5h').emoji}`
+        ? `\`${formatPercentage(group.limit5h.remainingPercentage)}\` ${getBucketBadge(group.limit5h, signalMode, '5h').emoji}`
         : '-';
       const pW = group.limitWeekly
-        ? `\`${group.limitWeekly.remainingPercentage.toFixed(1)}%\` ${getBucketBadge(group.limitWeekly, signalMode, 'weekly').emoji}`
+        ? `\`${formatPercentage(group.limitWeekly.remainingPercentage)}\` ${getBucketBadge(group.limitWeekly, signalMode, 'weekly').emoji}`
         : '-';
 
       const reset5h = group.limit5h ? formatTimeRemaining(group.limit5h.timeUntilResetMs) : '-';
@@ -383,7 +391,7 @@ export function formatHookMarkdown(
       const resetStr = formatTimeRemaining(group.timeUntilResetMs);
 
       const nameDisplay = isCurrent && targetGroups.length > 1 ? `**${group.family}** 🎯` : `**${group.family}**`;
-      const pctDisplay = `\`${group.remainingPercentage.toFixed(1)}%\``;
+      const pctDisplay = `\`${formatPercentage(group.remainingPercentage)}\``;
 
       lines.push(`> | ${nameDisplay} | ${pctDisplay} ${badge.emoji} | \`${bar}\` | ${resetStr} |`);
     }
@@ -468,7 +476,7 @@ export function formatCliTable(
       if (item.limit5h) {
         const badge = getBucketBadge(item.limit5h, signalMode, '5h');
         color5h = isTty ? badge.colorCode : '';
-        p5hStr = `${item.limit5h.remainingPercentage.toFixed(1)}% ${badge.emoji}`;
+        p5hStr = `${formatPercentage(item.limit5h.remainingPercentage)} ${badge.emoji}`;
       }
       const col5hText = `${color5h}${p5hStr.padEnd(col5h)}${resetCode}`;
 
@@ -477,7 +485,7 @@ export function formatCliTable(
       if (item.limitWeekly) {
         const badge = getBucketBadge(item.limitWeekly, signalMode, 'weekly');
         colorW = isTty ? badge.colorCode : '';
-        pWStr = `${item.limitWeekly.remainingPercentage.toFixed(1)}% ${badge.emoji}`;
+        pWStr = `${formatPercentage(item.limitWeekly.remainingPercentage)} ${badge.emoji}`;
       }
       const col1wText = `${colorW}${pWStr.padEnd(col1w)}${resetCode}`;
 
@@ -511,7 +519,7 @@ export function formatCliTable(
       const badge = getStatusBadge(item.percentage, { signalMode });
       const color = isTty ? badge.colorCode : '';
       const bar = `[${makeProgressBar(item.percentage, 10)}]`;
-      const pctStr = `${item.percentage.toFixed(1)}%`;
+      const pctStr = formatPercentage(item.percentage);
       const resetStr = formatTimeRemaining(item.resetMs);
 
       const nameCol = item.name.padEnd(colName);
